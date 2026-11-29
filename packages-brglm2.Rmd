@@ -1,0 +1,93 @@
+---
+title: 'Library: brglm2'
+author: "wyhirai@gmail.com"
+date: "2026-11-28"
+output:
+  ioslides_presentation: default
+editor_options:
+  chunk_output_type: console
+---
+
+```{r, echo=F, message=F, warning=F}
+#clear environment
+rm(list=ls(all=T))
+
+# Hospital de Amor [https://hospitaldeamor.com.br/site/]
+# Núcleo de Epidemiologia e Bioestatística (NEB) [https://iep.hospitaldeamor.com.br/plataformas-de-apoio/neb/]
+# Bioestatístico: Welinton Yoshio Hirai [welinton.hirai@hospitaldeamor.com.br]
+
+#configurações iniciais para os chunks
+knitr::opts_chunk$set(
+  fig.width = 12, fig.height = 8,
+  res = 300, fig.retina = 1,
+  fig.align = 'center', fig.pos = 'H',
+  echo = F, cache = F, warning = F, 
+  message = F, packages = F,
+  dev = c('png', 'pdf')
+)
+
+output_pc <- sessionInfo()
+
+library(brglm2)
+library(dplyr)
+library(magrittr)
+library(ggplot2)
+```
+
+## Informações Iniciais
+
+```{r}
+output_pc$R.version$version.string
+
+paste('Biblioteca brglm2 versão', packageVersion('brglm2'))
+```
+
+https://cran.r-project.org/web/packages/brglm2/index.html
+
+## Banco de dados
+
+24 linhas e 4 variáveis
+
+- research: financimento com pesquisas de células-tronco;
+- gender: gênero
+- religion: religição
+
+```{r}
+data("stemcell", package = "brglm2")
+
+stemcell %>% 
+  ggplot(aes(y = frequency, x = religion,
+             col = research)) +
+  geom_point(size = 4) +
+  geom_line(aes(group = research)) +
+  facet_grid(.~gender)
+```
+
+## Regressão 
+
+```{r}
+stemcell_log <- stemcell %>% 
+  dplyr::mutate(
+    religion = case_when(
+      religion == 'fundamentalist' ~ 1,
+      religion == 'moderate' ~ 2,
+      religion == 'liberal' ~ 3
+    )
+  )
+```
+
+```{r}
+stem_formula <- research ~ religion + gender
+
+stemcells_ml <- 
+  brglm2::bracl(formula = stem_formula, 
+                weights = frequency, 
+                data = stemcell_log,
+                parallel = TRUE, 
+                type = "ML")
+
+summary(stemcells_ml)
+
+brglm2::expo(stemcells_ml)
+```
+
